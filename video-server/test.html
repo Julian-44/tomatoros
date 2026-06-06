@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Адаптивный HLS + загрузка видео</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 40px auto; padding: 20px; }
+        .upload-form { background: #f4f4f4; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        .video-list { margin-top: 30px; }
+        .video-item { border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 8px; }
+        .thumbnail { max-width: 200px; cursor: pointer; border-radius: 4px; }
+        .hls-player { width: 100%; max-width: 800px; margin-top: 10px; display: none; }
+        input, button { padding: 8px 12px; margin: 5px 0; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        .error { color: red; }
+        .success { color: green; }
+        .loading { color: blue; }
+        .quality-badge { font-size: 12px; background: #eee; padding: 2px 6px; border-radius: 12px; margin-left: 8px; }
+    </style>
+    <!-- Подключаем hls.js -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+    <h1>Адаптивный HLS видеосервер</h1>
+    
+    <div class="upload-form">
+        <h2>📤 Загрузить новое видео</h2>
+        <form id="uploadForm">
+            <div>
+                <label>Название видео:</label><br>
+                <input type="text" id="title" required placeholder="Введите название">
+            </div>
+            <div>
+                <label>Файл видео (MP4):</label><br>
+                <input type="file" id="videoFile" accept="video/mp4" required>
+            </div>
+            <button type="submit">Загрузить и конвертировать в HLS</button>
+        </form>
+        <div id="uploadStatus"></div>
+    </div>
+
+    <div class="video-list">
+        <h2>🎬 Загруженные видео (HLS ready)</h2>
+        <div id="videosContainer"></div>
+        <div>
+            <p>Или введите ID видео для HLS-просмотра:</p>
+            <input type="text" id="videoId" placeholder="UUID видео">
+            <button id="loadByIdBtn">Смотреть через HLS</button>
+        </div>
+        <div id="singleVideoContainer"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+        let uploadedVideos = [];
+
+        // Загрузка видео
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value.trim();
+            const fileInput = document.getElementById('videoFile');
+            const file = fileInput.files[0];
+            if (!title || !file) {
+                showStatus('Заполните все поля', 'error');
+                return;
+            }
+
+            showStatus('⏳ Загрузка и HLS-конвертация... (может занять время)', 'loading');
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('video', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    showStatus('✅ Видео загружено! HLS сгенерирован.', 'success');
+                    const videoInfo = {
+                        id: data.video.id,
+                        title: data.video.title,
+                        hlsMasterUrl: `${API_BASE}/hls/${data.video.id}/master.m3u8`,
+                        thumbnailUrl: `${API_BASE}/videos/${data.video.id}/thumbnail`,
+                        duration: data.video.duration,
+                        width: data.video.width,
+                        height: data.video.height
+                    };
+                    uploadedVideos.unshift(videoInfo);
+                    renderVideoList();
+                    document.getElementById('title').value = '';
+                    fileInput.value = '';
+                } else {
+                    showStatus(`❌ Ошибка: ${data.error}`, 'error');
+                }
+            } catch (err) {
+                showStatus(`⚠️ Ошибка сети: ${err.message}`, 'error');
+            }
+        });
+
+        function showStatus(msg, type) {
+            const statusDiv = document.getElementById('uploadStatus');
+            statusDiv.innerHTML = `<div class="${type}">${msg}</div>`;
+            setTimeout(() => {
+                if (statusDiv.firstChild) statusDiv.removeChild(statusDiv.firstChild);
+            }, 8000);
+        }
+
+        // Воспроизведение HLS через hls.js
+        window.playHlsById = (id, masterUrl = null) => {
+            const url = masterUrl || `${API_BASE}/hls/${id}/master.m3u8`;
+            // Создаём или находим контейнер для плеера
+            let playerDiv = document.getElementById(`hls-player-${id}`);
+            if (!playerDiv) {
+                // Если плеера нет, вставляем в конец .video-item
+                const videoItem = document.querySelector(`.video-item[data-id="${id}"]`);
+                if (videoItem) {
+                    const div = document.createElement('div');
+                    div.id = `hls-player-${id}`;
+                    div.className = 'hls-player';
+                    videoItem.appendChild(div);
+                    playerDiv = div;
+                } else {
+                    // Для одиночного режима используем singleVideoContainer
+                    loadAndPlaySingleHls(id, url);
+                    return;
+                }
+            }
+            
+            // Очищаем и создаём video элемент
+            playerDiv.innerHTML = `
+                <video id="video-${id}" controls width="100%" playsinline></video>
+                <div style="font-size: 12px; margin-top: 5px;">⚡ Адаптивный HLS (меняет качество автоматически)</div>
+            `;
+            playerDiv.style.display = 'block';
+            const videoElem = document.getElementById(`video-${id}`);
+            
+            if (Hls.isSupported()) {
+                const hls = new Hls({
+                    abrEwmaDefaultEstimate: 1000000, // 1 Mbps старт
+                    startLevel: -1,  // авто выбор лучшего
+                    debug: false
+                });
+                hls.loadSource(url);
+                hls.attachMedia(videoElem);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    videoElem.play().catch(e => console.log("Автовоспроизведение заблокировано", e));
+                });
+                window[`hls_${id}`] = hls; // сохраняем для возможной очистки
+            } else if (videoElem.canPlayType('application/vnd.apple.mpegurl')) {
+                // Safari (поддерживает HLS нативно)
+                videoElem.src = url;
+                videoElem.addEventListener('loadedmetadata', () => {
+                    videoElem.play().catch(e => console.log(e));
+                });
+            } else {
+                // Fallback: пробуем прямой MP4 (если доступен)
+                videoElem.innerHTML = `<source src="${API_BASE}/videos/${id}" type="video/mp4">`;
+                videoElem.load();
+                videoElem.play().catch(e => console.log(e));
+            }
+        };
+
+        // Отображение списка видео
+        function renderVideoList() {
+            const container = document.getElementById('videosContainer');
+            if (uploadedVideos.length === 0) {
+                container.innerHTML = '<p>Пока нет загруженных видео. Загрузите первое!</p>';
+                return;
+            }
+            container.innerHTML = uploadedVideos.map(video => `
+                <div class="video-item" data-id="${video.id}">
+                    <strong>${escapeHtml(video.title)}</strong>
+                    <span class="quality-badge">HLS Adaptive</span><br>
+                    <small>ID: ${video.id}</small><br>
+                    <small>Разрешение: ${video.width}x${video.height}, ${video.duration ? video.duration.toFixed(1) : '?'} сек</small><br>
+                    <img class="thumbnail" src="${video.thumbnailUrl}" alt="Превью" 
+                         onclick="playHlsById('${video.id}', '${video.hlsMasterUrl}')"
+                         onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22150%22 viewBox=%220 0 200 150%22%3E%3Crect width=%22200%22 height=%22150%22 fill=%22%23ddd%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23999%22%3EНет превью%3C/text%3E%3C/svg%3E'">
+                    <div>
+                        <button onclick="playHlsById('${video.id}', '${video.hlsMasterUrl}')">▶ Смотреть HLS (адаптивно)</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Загрузка одиночного HLS по ID
+        async function loadAndPlaySingleHls(id, url) {
+            const container = document.getElementById('singleVideoContainer');
+            try {
+                // Проверяем, существует ли HLS (HEAD запрос к master.m3u8)
+                const checkResponse = await fetch(url, { method: 'HEAD' });
+                if (!checkResponse.ok) throw new Error('HLS не найден (возможно, конвертация не удалась)');
+                
+                container.innerHTML = `
+                    <div class="video-item">
+                        <strong>Видео ID: ${id}</strong><br>
+                        <div id="hls-single-player" class="hls-player" style="display:block"></div>
+                        <button onclick="location.reload()">Очистить</button>
+                    </div>
+                `;
+                const playerDiv = document.getElementById('hls-single-player');
+                playerDiv.innerHTML = `<video id="single-video" controls width="100%" playsinline></video>`;
+                const videoElem = document.getElementById('single-video');
+                
+                if (Hls.isSupported()) {
+                    const hls = new Hls({ startLevel: -1 });
+                    hls.loadSource(url);
+                    hls.attachMedia(videoElem);
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => videoElem.play());
+                } else if (videoElem.canPlayType('application/vnd.apple.mpegurl')) {
+                    videoElem.src = url;
+                    videoElem.play();
+                } else {
+                    videoElem.innerHTML = `<source src="${API_BASE}/videos/${id}" type="video/mp4">`;
+                    videoElem.play();
+                }
+            } catch (err) {
+                container.innerHTML = `<div class="error">Ошибка: ${err.message}</div>`;
+            }
+        }
+
+        document.getElementById('loadByIdBtn').addEventListener('click', () => {
+            const id = document.getElementById('videoId').value.trim();
+            if (!id) return;
+            const hlsUrl = `${API_BASE}/hls/${id}/master.m3u8`;
+            loadAndPlaySingleHls(id, hlsUrl);
+        });
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        // Загрузка из localStorage
+        try {
+            const saved = localStorage.getItem('uploadedVideos');
+            if (saved) {
+                uploadedVideos = JSON.parse(saved);
+                renderVideoList();
+            }
+        } catch(e) {}
+
+        function saveToLocalStorage() {
+            localStorage.setItem('uploadedVideos', JSON.stringify(uploadedVideos));
+        }
+        const origUnshift = uploadedVideos.unshift;
+        uploadedVideos.unshift = function(...args) {
+            const result = origUnshift.apply(this, args);
+            saveToLocalStorage();
+            return result;
+        };
+    </script>
+</body>
+</html>

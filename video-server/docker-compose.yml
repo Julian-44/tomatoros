@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: video-db
+    environment:
+      POSTGRES_DB: videodb
+      POSTGRES_USER: videouser
+      POSTGRES_PASSWORD: videopass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U videouser -d videodb"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: video-server
+    environment:
+      DATABASE_URL: "postgres://videouser:videopass@db:5432/videodb?sslmode=disable"
+    ports:
+      - "8080:8080"
+    volumes:
+      - videos:/app/storage/videos
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  videos:

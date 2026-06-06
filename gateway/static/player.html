@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Просмотр видео — Видео-хостинг</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body {
+            background: #f1f5f9;
+            margin: 0;
+            padding: 0;
+        }
+        .player-wrapper {
+            max-width: 1280px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+        }
+        .video-main-card {
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+        }
+        video {
+            width: 100%;
+            background: black;
+            display: block;
+        }
+        .player-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.9rem 1.5rem;
+            background: white;
+            border-bottom: 1px solid #eef2ff;
+        }
+        .back-button {
+            background: #f1f5f9;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: 0.2s;
+            color: #1e293b;
+        }
+        .back-button:hover {
+            background: #e2e8f0;
+            transform: translateX(-2px);
+        }
+        .video-title-header {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+        .video-actions {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: #fafcff;
+            border-bottom: 1px solid #eef2ff;
+        }
+        .video-actions button {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: 0.2s;
+        }
+        .video-actions button:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        .comments-section {
+            padding: 1.5rem;
+        }
+        .comment {
+            border-bottom: 1px solid #edf2f7;
+            padding: 0.9rem 0;
+        }
+        .comment-email {
+            font-weight: 700;
+            color: #2563eb;
+        }
+        .comment-date {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 0.2rem;
+        }
+        .back-home-bottom {
+            padding: 1rem 1.5rem 1.8rem;
+        }
+        .back-home-btn {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.6rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .back-home-btn:hover {
+            background: #334155;
+        }
+        @media (max-width: 640px) {
+            .player-header {
+                padding: 0.7rem 1rem;
+            }
+            .video-title-header {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="player-wrapper">
+	<button id="backBtnTop" class="back-button">←</button>
+        <div class="video-main-card">
+            <div id="playerContainer" style="background: black;"></div>
+            <div class="video-actions">
+                <button id="likeBtn">👍 <span id="likeCount">0</span></button>
+                <button id="dislikeBtn">👎 <span id="dislikeCount">0</span></button>
+                <button id="shareBtn">🔁 Поделиться (<span id="shareCount">0</span>)</button>
+                <span>👁️ <span id="viewCount">0</span> просмотров</span>
+            </div>
+            <div class="comments-section">
+                <h3 style="margin-bottom: 0.75rem;">💬 Комментарии</h3>
+                <div id="commentsList"></div>
+                <div id="addComment" style="display:none; margin-top: 1rem;">
+                    <textarea id="commentText" placeholder="Напишите комментарий..." rows="2" style="width:100%; border-radius:1rem; border:1px solid #e2e8f0; padding:0.7rem;"></textarea>
+                    <button id="submitComment" style="margin-top: 0.5rem; background:#3b82f6;">Отправить</button>
+                </div>
+                <div id="loginToComment" style="display:none; margin-top: 1rem; background:#eef2ff; padding:0.8rem; border-radius:1rem;">
+                    <p><a href="/" style="color:#2563eb;">Войдите</a> чтобы оставить комментарий.</p>
+                </div>
+            </div>
+            <div class="back-home-bottom">
+                <button id="backBtnHome" class="back-home-btn">← На главную</button>
+            </div>
+        </div>
+    </div>
+    <script src="/static/js/player.js"></script>
+</body>
+</html>

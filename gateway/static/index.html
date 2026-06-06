@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Видео-хостинг — Смотрите и загружайте видео</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="videoApp">
+        <!-- Шапка -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-icon">▶️</div>
+                <h1 class="app-title">Видео-хостинг</h1>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <span class="user-email" id="userEmailDisplay"></span>
+                    <button id="loginHeaderBtn" class="login-header-btn">Войти</button>
+                    <button id="logoutBtn" class="logout-btn" style="display: none;">Выйти</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="video-listing">
+            <div class="listing-header">
+                <h2>🔥 Все видео</h2>
+                <div class="upload-action">
+                    <button id="showUploadBtn" class="btn-upload" style="display: none;">+ Загрузить видео</button>
+                </div>
+            </div>
+
+            <div id="uploadFormContainer" class="upload-panel" style="display: none;">
+                <div class="upload-card">
+                    <form id="uploadForm">
+                        <input type="text" id="title" placeholder="Название видео, например «Кот на камеру»" required>
+                        <div class="file-area">
+                            <input type="file" id="videoFile" accept="video/mp4, video/quicktime" required>
+                            <span class="file-hint">MP4, до 2 ГБ</span>
+                        </div>
+                        <div class="upload-buttons">
+                            <button type="submit" class="btn-submit">📤 Загрузить</button>
+                            <button type="button" id="cancelUploadBtn" class="btn-cancel">Отмена</button>
+                        </div>
+                    </form>
+                    <div id="uploadMessage" class="message-container"></div>
+                </div>
+            </div>
+
+            <div id="videoGrid" class="video-grid"></div>
+        </main>
+    </div>
+
+    <div id="authModal" class="auth-modal">
+        <div class="auth-card">
+            <span class="close-modal">&times;</span>
+            <div class="auth-header">
+                <span class="logo">🎬 Видео-хостинг</span>
+                <span class="auth-sub">Вход или регистрация</span>
+            </div>
+            <form id="modalAuthForm">
+                <div class="input-group">
+                    <input type="email" id="modalEmail" placeholder="Электронная почта" required autocomplete="email">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="modalPassword" placeholder="Пароль (минимум 8 символов)" required autocomplete="current-password">
+                </div>
+                <div class="button-group auth-buttons">
+                    <button type="button" id="modalLoginBtn" class="btn-primary">Войти</button>
+                    <button type="button" id="modalRegisterBtn" class="btn-secondary">Регистрация</button>
+                </div>
+            </form>
+            <div id="modalAuthMessage" class="message-container"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+</body>
+</html>

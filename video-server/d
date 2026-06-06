@@ -1,0 +1,68 @@
+PS C:\Users\JK\Desktop\petProject\video-server> # Проверяем логи сервера на момент загрузки
+>> docker logs video-server
+2026/05/08 16:45:17 БД не отвечает: dial tcp 172.18.0.2:5432: connect: connection refused
+[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached.
+
+[GIN-debug] [WARNING] Running in "debug" mode. Switch to "release" mode in production.
+ - using env:   export GIN_MODE=release
+ - using code:  gin.SetMode(gin.ReleaseMode)
+
+[GIN-debug] POST   /upload                   --> video-server/internal/handler.(*VideoHandler).UploadVideo-fm (4 handlers)
+[GIN-debug] GET    /videos/:id               --> video-server/internal/handler.(*VideoHandler).GetVideo-fm (4 handlers)
+[GIN-debug] GET    /videos/:id/thumbnail     --> video-server/internal/handler.(*VideoHandler).GetThumbnail-fm (4 handlers)
+[GIN-debug] GET    /hls/:id/*filepath        --> video-server/internal/handler.(*VideoHandler).ServeHLS-fm (4 handlers)
+2026/05/12 08:50:06 Сервер запущен на :8080
+[GIN-debug] [WARNING] You trusted all proxies, this is NOT safe. We recommend you to set a value.
+Please check https://github.com/gin-gonic/gin/blob/master/docs/doc.md#dont-trust-all-proxies for details.
+[GIN-debug] Listening and serving HTTP on :8080
+[GIN] 2026/05/12 - 08:50:17 | 404 | 20.401µs |      172.18.0.1 | GET      "/"
+[GIN] 2026/05/12 - 08:50:27 | 404 | 279.21ms |      172.18.0.1 | GET      "/videos/fb8ca703-537c-45bb-9714-149d729d65a4/thumbnail"
+[GIN] 2026/05/12 - 08:51:47 | 404 |   11.5µs |      172.18.0.1 | HEAD     "/hls/fb8ca703-537c-45bb-9714-149d729d65a4/master.m3u8"
+[GIN] 2026/05/12 - 08:51:49 | 201 |    1m10s |      172.18.0.1 | POST     "/upload"
+[GIN] 2026/05/12 - 08:51:49 | 404 |   8.28ms |      172.18.0.1 | GET      "/videos/b22eaa8e-029b-4659-b7cf-efb0e59525c6/thumbnail"
+[GIN] 2026/05/12 - 08:51:50 | 404 |   5.37ms |      172.18.0.1 | GET      "/videos/fb8ca703-537c-45bb-9714-149d729d65a4/thumbnail"
+[GIN] 2026/05/12 - 08:52:01 | 404 |   1.29ms |      172.18.0.1 | GET      "/hls/b22eaa8e-029b-4659-b7cf-efb0e59525c6/master.m3u8"
+[GIN] 2026/05/12 - 08:52:12 | 201 |     1m0s |      172.18.0.1 | POST     "/upload"
+[GIN] 2026/05/12 - 08:52:12 | 404 |   4.28ms |      172.18.0.1 | GET      "/videos/a6dcdccc-8dd4-4036-b432-42711822a6c4/thumbnail"
+[GIN] 2026/05/12 - 08:52:12 | 404 |   3.07ms |      172.18.0.1 | GET      "/videos/b22eaa8e-029b-4659-b7cf-efb0e59525c6/thumbnail"
+[GIN] 2026/05/12 - 08:52:12 | 404 |   2.32ms |      172.18.0.1 | GET      "/videos/fb8ca703-537c-45bb-9714-149d729d65a4/thumbnail"
+[GIN] 2026/05/12 - 08:52:18 | 404 |   1.89ms |      172.18.0.1 | GET      "/hls/a6dcdccc-8dd4-4036-b432-42711822a6c4/master.m3u8"
+[GIN] 2026/05/12 - 08:53:01 | 404 |    5.7µs |      172.18.0.1 | HEAD     "/hls/fb8ca703-537ca6dcdccc-8dd4-4036-b432-42711822a6c4/master.m3u8"
+[GIN] 2026/05/12 - 08:53:24 | 404 |   2.11ms |      172.18.0.1 | GET      "/hls/a6dcdccc-8dd4-4036-b432-42711822a6c4/master.m3u8" 
+PS C:\Users\JK\Desktop\petProject\video-server> docker exec -it video-server ffmpeg -version
+ffmpeg version 6.0.1 Copyright (c) 2000-2023 the FFmpeg developers
+built with gcc 12.2.1 (Alpine 12.2.1_git20220924-r10) 20220924
+configuration: --prefix=/usr --disable-librtmp --disable-lzma --disable-static --disable-stripping --enable-avfilter --enable-gnutls --enable-gpl --enable-libaom --enable-libass --enable-libbluray --enable-libdav1d --enable-libdrm --enable-libfontconfig --enable-libfreetype --enable-libfribidi --enable-libmp3lame --enable-libopenmpt --enable-libopus --enable-libplacebo --enable-libpulse --enable-librist --enable-libsoxr --enable-libsrt --enable-libssh --enable-libtheora --enable-libv4l2 --enable-libvidstab --enable-libvorbis --enable-libvpx --enable-libwebp --enable-libx264 --enable-libx265 --enable-libxcb --enable-libxml2 --enable-libxvid --enable-libzimg --enable-libzmq --enable-lto --enable-pic --enable-postproc --enable-pthreads --enable-shared --enable-vaapi --enable-vdpau --enable-vulkan --optflags=-O3 --enable-libjxl --enable-libsvtav1 --enable-libvpl
+libavutil      58.  2.100 / 58.  2.100
+libavcodec     60.  3.100 / 60.  3.100
+libavformat    60.  3.100 / 60.  3.100
+libavdevice    60.  1.100 / 60.  1.100
+libavfilter     9.  3.100 /  9.  3.100
+libswscale      7.  1.100 /  7.  1.100
+libswresample   5.  0.100 /  5.  0.100
+libpostproc    57.  1.100 / 57.  1.100
+PS C:\Users\JK\Desktop\petProject\video-server> 
+PS C:\Users\JK\Desktop\petProject\video-server> docker exec -it video-server sh
+/app # cd /app/storage/videos/hls
+/app/storage/videos/hls # ls
+a6dcdccc-8dd4-4036-b432-42711822a6c4  b22eaa8e-029b-4659-b7cf-efb0e59525c6
+/app/storage/videos/hls # ls -la a6dcdccc-8dd4-4036-b432-42711822a6c4/
+total 5732
+drwxr-xr-x    2 root     root          4096 May 12 08:52 .
+drwxr-xr-x    4 root     root          4096 May 12 08:51 ..
+-rw-r--r--    1 root     root           119 May 12 08:52 1080p.m3u8
+-rw-r--r--    1 root     root       3371404 May 12 08:52 1080p_000.ts
+-rw-r--r--    1 root     root           118 May 12 08:51 360p.m3u8
+-rw-r--r--    1 root     root        644840 May 12 08:51 360p_000.ts
+-rw-r--r--    1 root     root           118 May 12 08:51 720p.m3u8
+-rw-r--r--    1 root     root       1821156 May 12 08:51 720p_000.ts
+-rw-r--r--    1 root     root           223 May 12 08:52 master.m3u8
+/app/storage/videos/hls # 
+
+PS C:\Users\JK\Desktop\petProject\video-server> docker exec -it video-db psql -U videouser -d videodb -c "SELECT id, hls_path FROM videos WHERE id = 'a6dcdccc-8dd4-4036-b432-42711822a6c4';"
+                  id                  |                              hls_path                               
+--------------------------------------+---------------------------------------------------------------------
+ a6dcdccc-8dd4-4036-b432-42711822a6c4 | storage/videos/hls/a6dcdccc-8dd4-4036-b432-42711822a6c4/master.m3u8
+(1 row)
+
+PS C:\Users\JK\Desktop\petProject\video-server> 
